@@ -1,0 +1,36 @@
+architecture:
+  d_state: 18
+  drop_path_rate: 0.4
+  encoder_mamba_depth: 1
+bidirectional: true
+loss:
+  clip: 0.1
+  gamma_neg: 8
+  gamma_pos: 1
+name: w/o Gated PE
+scheduler:
+  gamma: 0.1
+  step_size: 40
+training:
+  batch_size: 1
+  learning_rate: 0.0001
+  num_clips: 256
+  num_epochs: 100
+  patience: 20
+  skip: 0
+  swa:
+    enable: true
+    lr: 1.0e-05
+    start_epoch: 30
+  temporal_mixup:
+    alpha: 0.2
+    enable: true
+    transition_epoch: 10
+    uncertainty_threshold: 0.3
+  weight_decay: 0.35
+use_coarse_branches: true
+use_gated_pe: false
+use_residual_paths: true
+use_swa: true
+use_uncertainty_mixup: true
+variant: B

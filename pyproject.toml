@@ -1,0 +1,11 @@
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# Code taken from PAT, kept as close to the original as possible.
+"pam_mamba/data.py" = ["E722", "E741", "F841"]
+"pam_mamba/pat_utils.py" = ["E501"]

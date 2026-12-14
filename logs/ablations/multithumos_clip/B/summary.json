@@ -1,0 +1,8 @@
+{
+  "wandb_run_id": "ch3fjyp0",
+  "wandb_run_name": "MultiTHUMOS-CLIP-Ablation-B-wo_Gated_PE",
+  "label": "Table 2, multithumos_clip, variant B: MultiTHUMOS-CLIP-Ablation-B-wo_Gated_PE",
+  "created": "2026-04-06T10:18:30Z",
+  "best_frame_map": 45.37166976928711,
+  "epochs_logged": 100
+}

@@ -1,0 +1,41 @@
+# PAM-Mamba, charades i3d: settings of wandb run 44l3f4ql (frame-mAP 26.82 in the paper).
+data:
+  annotations: data/charades.json
+  features: data/Temporal_Action_Detection/charades_features_i3d
+  num_classes: 157
+  num_clips: 256
+model:
+  in_feat_dim: 1024
+  inter_channels:
+  - 1024
+  - 768
+  - 512
+  final_embedding_dim: 1024
+  encoder_mamba_depth: 1
+  d_state: 18
+  drop_path_rate: 0.3
+training:
+  seed: 42
+  batch_size: 2
+  num_epochs: 50
+  patience: 15
+  learning_rate: 0.0002
+  weight_decay: 0.25
+  grad_clip: 1.0
+  scheduler:
+    step_size: 12
+    gamma: 0.1
+  mixup:
+    enable: true
+    uncertainty: true
+    alpha: 0.2
+    transition_epoch: 5
+    uncertainty_threshold: 0.25
+  swa:
+    enable: true
+    start_epoch: 10
+    lr: 5.0e-05
+loss:
+  gamma_pos: 1
+  gamma_neg: 3
+  clip: 0.1

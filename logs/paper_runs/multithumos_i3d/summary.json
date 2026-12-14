@@ -1,0 +1,8 @@
+{
+  "wandb_run_id": "q1vezidr",
+  "wandb_run_name": "SOTA-Final-I3D-MULTITHUMOS-Pure-SWA-LR",
+  "label": "Table 1, multithumos_i3d",
+  "created": "2026-01-29T13:58:25Z",
+  "best_frame_map": 46.56190490722656,
+  "epochs_logged": 100
+}

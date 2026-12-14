@@ -1,0 +1,8 @@
+{
+  "wandb_run_id": "dhdaysjy",
+  "wandb_run_name": "Ablation-B-wo_Gated_PE",
+  "label": "Table 2, charades_clip, variant B: Ablation-B-wo_Gated_PE",
+  "created": "2026-02-22T12:01:18Z",
+  "best_frame_map": 34.15212631225586,
+  "epochs_logged": 25
+}

@@ -1,0 +1,8 @@
+{
+  "wandb_run_id": "44l3f4ql",
+  "wandb_run_name": "SOTA-Final-RunA-Pure-SWA",
+  "label": "Table 1, charades_i3d",
+  "created": "2026-01-25T12:52:21Z",
+  "best_frame_map": 26.81745147705078,
+  "epochs_logged": 36
+}

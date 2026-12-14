@@ -1,0 +1,41 @@
+# PAM-Mamba, multithumos clip: settings of wandb run 7951w9tj (frame-mAP 46.92 in the paper).
+data:
+  annotations: data/multithumos.json
+  features: data/Temporal_Action_Detection/multithumos_features/multithumos_features_clip
+  num_classes: 65
+  num_clips: 256
+model:
+  in_feat_dim: 768
+  inter_channels:
+  - 1024
+  - 768
+  - 512
+  final_embedding_dim: 1024
+  encoder_mamba_depth: 1
+  d_state: 18
+  drop_path_rate: 0.4
+training:
+  seed: 42
+  batch_size: 1
+  num_epochs: 100
+  patience: 20
+  learning_rate: 0.0001
+  weight_decay: 0.35
+  grad_clip: 1.0
+  scheduler:
+    step_size: 40
+    gamma: 0.1
+  mixup:
+    enable: true
+    uncertainty: true
+    alpha: 0.2
+    transition_epoch: 10
+    uncertainty_threshold: 0.3
+  swa:
+    enable: true
+    start_epoch: 30
+    lr: 1.0e-05
+loss:
+  gamma_pos: 1
+  gamma_neg: 8
+  clip: 0.1

@@ -1,0 +1,36 @@
+architecture:
+  d_state: 18
+  drop_path_rate: 0.3
+  encoder_mamba_depth: 1
+bidirectional: false
+loss:
+  clip: 0.1
+  gamma_neg: 3
+  gamma_pos: 1
+name: w/o Bidirectional Mamba
+scheduler:
+  gamma: 0.1
+  step_size: 12
+training:
+  batch_size: 2
+  learning_rate: 0.0001
+  num_clips: 256
+  num_epochs: 50
+  patience: 5
+  skip: 0
+  swa:
+    enable: true
+    lr: 5.0e-05
+    start_epoch: 10
+  temporal_mixup:
+    alpha: 0.2
+    enable: true
+    transition_epoch: 5
+    uncertainty_threshold: 0.25
+  weight_decay: 0.25
+use_coarse_branches: true
+use_gated_pe: true
+use_residual_paths: true
+use_swa: true
+use_uncertainty_mixup: true
+variant: E

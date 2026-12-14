@@ -1,0 +1,8 @@
+{
+  "wandb_run_id": "2zf0eqf1",
+  "wandb_run_name": "MultiTHUMOS-CLIP-Ablation-F-wo_Uncertainty_Mixup",
+  "label": "Table 2, multithumos_clip, variant F: MultiTHUMOS-CLIP-Ablation-F-wo_Uncertainty_Mixup",
+  "created": "2026-04-06T11:33:41Z",
+  "best_frame_map": 45.25278091430664,
+  "epochs_logged": 67
+}

@@ -1,0 +1,42 @@
+architecture:
+  d_state: 18
+  drop_path_rate: 0.4
+  encoder_mamba_depth: 1
+  final_embedding_dim: 1024
+  in_feat_dim: 1024
+  inter_channels:
+  - 1024
+  - 768
+  - 512
+  model_name: PAT_Mamba_SOTA
+dataset_json: ../PAT/data/multithumos.json
+dataset_root: ../Temporal_Action_Detection/multithumos_features/multithumos_features_i3d
+gpu_id: '0'
+loss:
+  clip: 0.1
+  gamma_neg: 5
+  gamma_pos: 1
+run_comment: Exact Run A Config (WD 0.25, Alpha 0.2) + SWA. Disabled validation crop
+  fix to match training distribution.
+run_name: SOTA-Final-I3D-MULTITHUMOS-Pure-SWA-LR
+scheduler:
+  gamma: 0.1
+  step_size: 15
+  type: StepLR
+training:
+  batch_size: 1
+  learning_rate: 1.0e-05
+  num_clips: 256
+  num_epochs: 100
+  patience: 20
+  skip: 0
+  swa:
+    enable: true
+    lr: 1.0e-05
+    start_epoch: 30
+  temporal_mixup:
+    alpha: 0.25
+    enable: true
+    transition_epoch: 10
+    uncertainty_threshold: 0.25
+  weight_decay: 0.3

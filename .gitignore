@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+.ipynb_checkpoints/
+data/
+runs/
+wandb/
+*.pth
+*.pt
+*.npy

@@ -1,0 +1,8 @@
+{
+  "wandb_run_id": "qt6yp6fj",
+  "wandb_run_name": "Ablation-D-wo_Residual_Paths",
+  "label": "Table 2, charades_clip, variant D: Ablation-D-wo_Residual_Paths",
+  "created": "2026-02-22T15:19:05Z",
+  "best_frame_map": 34.627227783203125,
+  "epochs_logged": 22
+}

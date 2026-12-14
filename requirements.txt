@@ -1,0 +1,11 @@
+# Install PyTorch for your CUDA version first: https://pytorch.org/get-started/locally/
+mamba-ssm
+causal-conv1d
+timm
+numpy
+scikit-learn
+pyyaml
+tqdm
+# optional
+thop
+wandb

@@ -1,0 +1,8 @@
+{
+  "wandb_run_id": "w2y79j51",
+  "wandb_run_name": "Ablation-F-wo_Uncertainty_Mixup",
+  "label": "Table 2, charades_clip, variant F: Ablation-F-wo_Uncertainty_Mixup",
+  "created": "2026-02-22T18:41:47Z",
+  "best_frame_map": 33.814903259277344,
+  "epochs_logged": 25
+}

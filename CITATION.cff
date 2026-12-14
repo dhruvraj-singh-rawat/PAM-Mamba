@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper below."
+title: "PAM-Mamba: Efficient Dense Action Detection using Mamba"
+authors:
+  - family-names: Rawat
+    given-names: Dhruvraj Singh
+  - family-names: Sardari
+    given-names: Faegheh
+  - family-names: Mustafa
+    given-names: Armin
+preferred-citation:
+  type: article
+  title: "PAM-Mamba: Efficient Dense Action Detection using Mamba"
+  authors:
+    - family-names: Rawat
+      given-names: Dhruvraj Singh
+    - family-names: Sardari
+      given-names: Faegheh
+    - family-names: Mustafa
+      given-names: Armin
+  journal: "arXiv preprint arXiv:2611.00423"
+  year: 2026
+  url: "https://arxiv.org/abs/2611.00423"

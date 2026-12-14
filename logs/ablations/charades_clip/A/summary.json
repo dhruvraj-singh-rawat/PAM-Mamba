@@ -1,0 +1,8 @@
+{
+  "wandb_run_id": "illzx96e",
+  "wandb_run_name": "Ablation-A-Full_Model",
+  "label": "Table 2, charades_clip, variant A: Ablation-A-Full_Model",
+  "created": "2026-02-22T09:45:48Z",
+  "best_frame_map": 33.6954231262207,
+  "epochs_logged": 26
+}
