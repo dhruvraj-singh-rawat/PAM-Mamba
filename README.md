@@ -125,7 +125,10 @@ The ablation runs are a separate series from the main results, so their full mod
 ```bash
 python evaluate.py --config configs/charades_i3d.yaml --checkpoint runs/charades_i3d/best_model_swa.pth
 python evaluate.py --config configs/charades_i3d.yaml --checkpoint <ckpt> --action-conditional
+python evaluate.py --config configs/charades_i3d.yaml --checkpoint <ckpt> --save-preds preds.pkl
 ```
+
+`--save-preds` writes `{video_id: probabilities (num_classes, T)}` for every test video, so the predictions can be rescored with other evaluation code (for example detection or segmentation mAP).
 
 The evaluation follows PAT's implementation exactly:
 

@@ -2,6 +2,7 @@
 
     python evaluate.py --config configs/charades_i3d.yaml --checkpoint runs/charades_i3d/best_model_swa.pth
     python evaluate.py --config configs/charades_i3d.yaml --checkpoint <ckpt> --action-conditional
+    python evaluate.py --config configs/charades_i3d.yaml --checkpoint <ckpt> --save-preds preds.pkl
 
 Frame-mAP: each test video is cut to its first ``num_clips`` (256) feature
 vectors, probabilities are sigmoid(0.75 * coarse + 0.25 * fine) with padded
@@ -10,10 +11,15 @@ the mean is taken over classes with nonzero AP (the PAT implementation).
 
 Action-conditional metrics (Tirupattur et al., CVPR 2021) use PAT's
 implementation with threshold 0.5 at tau = 0, 20 and 40 positions.
+
+--save-preds writes a pickle {video_id: probabilities (num_classes, T_valid)},
+float32, one entry per test video (the format used by other benchmarks'
+scoring scripts, e.g. to rescore PAM-Mamba with detection metrics).
 """
 
 import argparse
 import json
+import pickle
 
 import torch
 import yaml
@@ -35,16 +41,17 @@ def load_checkpoint(model, path):
 
 @torch.no_grad()
 def predict(model, loader, device):
-    """Returns per-video probabilities and labels, cut to the valid positions."""
+    """Returns per-video probabilities (padded positions zeroed), (labels, number of valid positions) and video ids."""
     model.eval()
-    probs_all, labels_all = [], []
-    for inputs, mask, labels, _, _ in loader:
+    probs_all, labels_all, video_ids = [], [], []
+    for inputs, mask, labels, meta, _ in loader:
         inputs, mask = inputs.to(device), mask.to(device)
         probs = torch.sigmoid(combine_logits(*model(inputs))) * mask.unsqueeze(-1)
         n_valid = int(mask.sum().item())
         probs_all.append(probs[0].cpu().numpy())
         labels_all.append((labels[0].numpy(), n_valid))
-    return probs_all, labels_all
+        video_ids.append(meta[0][0])
+    return probs_all, labels_all, video_ids
 
 
 def frame_map(probs_all, labels_all):
@@ -73,6 +80,7 @@ def main():
     p.add_argument("--features")
     p.add_argument("--annotations")
     p.add_argument("--action-conditional", action="store_true")
+    p.add_argument("--save-preds", metavar="PATH", help="write {video_id: probs (num_classes, T_valid)} to a pickle")
     args = p.parse_args()
 
     with open(args.config) as f:
@@ -93,13 +101,18 @@ def main():
         collate_fn=collate_fn_unisize(d["num_clips"]).charades_collate_fn_unisize,
     )
 
-    probs_all, labels_all = predict(model, loader, device)
+    probs_all, labels_all, video_ids = predict(model, loader, device)
     results = {"videos": len(probs_all), "frame_map": frame_map(probs_all, labels_all)}
     print(f"Test videos: {results['videos']}   frame-mAP: {results['frame_map']:.2f}")
     if args.action_conditional:
         results["action_conditional"] = action_conditional(probs_all, labels_all)
         for tau, m in results["action_conditional"].items():
             print(f"tau={tau:2d}  " + "  ".join(f"{k} {v:.1f}" for k, v in m.items()))
+    if args.save_preds:
+        preds = {v: p[:n].T.astype("float32") for v, p, (_, n) in zip(video_ids, probs_all, labels_all, strict=True)}
+        with open(args.save_preds, "wb") as f:
+            pickle.dump(preds, f)
+        print(f"Saved predictions for {len(preds)} videos to {args.save_preds}")
     print(json.dumps(results, indent=2))
 
 
