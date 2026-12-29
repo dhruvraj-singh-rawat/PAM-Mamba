@@ -1,4 +1,4 @@
-# PAM-Mamba: Efficient Dense Action Detection using Mamba
+# PAM-Mamba for Dense Action Detection: How Temporal Coverage Changes Evaluation
 
 [![arXiv](https://img.shields.io/badge/arXiv-2611.00423-b31b1b.svg)](https://arxiv.org/abs/2611.00423)
 
@@ -12,7 +12,7 @@ PAM-Mamba is a linear-time (O(T)) model for dense, multi-label action detection 
 - **Gated Learnable Positional Encoding (GLPE).** A learnable position table is added through a scalar gate `tanh(g)` that starts at zero.
 - **Hub-and-Spoke Funnel.** A full-resolution fine branch feeds coarse branches at strides 2 and 4. Each coarse branch also receives a direct projection of the input (the residual path).
 - **Bi-TemBa.** A temporal convolution module followed by a cascaded bidirectional Mamba scan: the backward scan reads the reversed output of the forward scan.
-- **Uncertainty-Based Mixup.** After a warm-up, the clips the model is least sure about are mixed with the clips it is most sure about.
+- **Uncertainty-Based Mixup.** After a warm-up, clips are re-paired by the entropy of the model's predictions when their entropies differ by more than a threshold; otherwise pairing is random. As implemented, with batch size 2 (Charades) the re-pairing mixes the two clips when the first one is the more uncertain and leaves both unchanged otherwise. With batch size 1 (MultiTHUMOS, TSU) mixup does nothing.
 
 <p align="center"><img src="assets/architecture.png" width="760" alt="PAM-Mamba architecture"></p>
 
@@ -124,7 +124,7 @@ python train.py --config configs/multithumos_clip.yaml --ablation B
 | F | uncertainty mixup (random mixup only) | 33.81 | 42.45 |
 | G | SWA | 32.63 | 41.57 |
 
-MultiTHUMOS is scored on every token. The Charades ablations are an earlier, separate series whose full model scores 33.70. Each ablation is a single run; the MultiTHUMOS CLIP seed standard deviation is 0.85, so only the Gated PE drop is clearly larger than run-to-run variation. On MultiTHUMOS the batch size is 1, so mixup does nothing; the difference for variant F there reflects run-to-run variation.
+MultiTHUMOS is scored on every token. The Charades ablations are an earlier, separate series whose full model scores 33.70. Each ablation is a single run; the MultiTHUMOS CLIP seed standard deviation is 0.85, so most differences are within run-to-run variation. Variant B also removes the 0.1 dropout inside the GLPE module, so its drop cannot be assigned to the positional signal alone. On MultiTHUMOS the batch size is 1, so mixup does nothing; the difference for variant F there reflects run-to-run variation.
 
 ## Evaluation
 
@@ -166,7 +166,7 @@ evaluate.py      evaluation
 
 ```bibtex
 @article{rawat2026pammamba,
-  title   = {{PAM-Mamba}: Efficient Dense Action Detection using Mamba},
+  title   = {{PAM-Mamba} for Dense Action Detection: How Temporal Coverage Changes Evaluation},
   author  = {Rawat, Dhruvraj Singh and Sardari, Faegheh and Mustafa, Armin},
   journal = {arXiv preprint arXiv:2611.00423},
   year    = {2026}

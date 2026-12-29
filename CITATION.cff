@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this code, please cite the paper below."
-title: "PAM-Mamba: Efficient Dense Action Detection using Mamba"
+title: "PAM-Mamba for Dense Action Detection: How Temporal Coverage Changes Evaluation"
 authors:
   - family-names: Rawat
     given-names: Dhruvraj Singh
@@ -10,7 +10,7 @@ authors:
     given-names: Armin
 preferred-citation:
   type: article
-  title: "PAM-Mamba: Efficient Dense Action Detection using Mamba"
+  title: "PAM-Mamba for Dense Action Detection: How Temporal Coverage Changes Evaluation"
   authors:
     - family-names: Rawat
       given-names: Dhruvraj Singh
