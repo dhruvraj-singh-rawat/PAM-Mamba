@@ -22,12 +22,12 @@ Per-frame mAP (%) with the PAT evaluation code. Every token of every test video 
 
 | Features | Charades | MultiTHUMOS | TSU | Configs |
 |---|---|---|---|---|
-| I3D | **26.76** | 44.25 | 35.94 | [`charades_i3d`](configs/charades_i3d.yaml), [`multithumos_i3d`](configs/multithumos_i3d.yaml), [`tsu_i3d`](configs/tsu_i3d.yaml) |
-| CLIP | **34.19** | **43.00** | 41.52 | [`charades_clip`](configs/charades_clip.yaml), [`multithumos_clip`](configs/multithumos_clip.yaml), [`tsu_clip`](configs/tsu_clip.yaml) |
+| I3D | 26.49 ± 0.20 (26.76) | 44.01 ± 0.27 (44.25) | 35.22 ± 0.81 (35.94) | [`charades_i3d`](configs/charades_i3d.yaml), [`multithumos_i3d`](configs/multithumos_i3d.yaml), [`tsu_i3d`](configs/tsu_i3d.yaml) |
+| CLIP | 33.91 ± 0.23 (34.19) | 42.14 ± 0.85 (43.00) | 41.36 ± 0.14 (41.52) | [`charades_clip`](configs/charades_clip.yaml), [`multithumos_clip`](configs/multithumos_clip.yaml), [`tsu_clip`](configs/tsu_clip.yaml) |
 
-As in MS-TCT, PAT and MS-Temba, each run is scored on the test set after every epoch and its best epoch is kept. The table shows the best of 3 to 5 seeds; seed means and fixed-epoch scores are in the paper appendix. The TSU configs hold the schedule chosen on held-out training subjects.
+The table shows the mean ± sample standard deviation over seeds, with the best seed in brackets (5 seeds on Charades and MultiTHUMOS CLIP, 3 on MultiTHUMOS I3D and TSU). Each run is scored on the test set after every epoch and its best epoch is kept, as the MS-TCT, PAT and MS-Temba training scripts also do, so these scores are selected on the test set. Fixed-epoch scores are in the paper appendix. The TSU learning rate was chosen on held-out training videos (I3D) and held-out training subjects (CLIP), in searches prompted by earlier test results.
 
-Per-epoch logs (`log.csv`) and the resolved config (`summary.json`) of every paper run, including all seeds, the MultiTHUMOS ablations and the PAT CLIP baseline, are in [`logs/v2`](logs/v2). Older logs, scored on the first 256 tokens of each MultiTHUMOS video, are in [`logs/paper_runs`](logs/paper_runs) and [`logs/ablations`](logs/ablations).
+Per-epoch logs (`log.csv`) and the resolved config (`summary.json`) of all PAM-Mamba seeds, the TSU runs, the MultiTHUMOS ablations and the PAT CLIP runs are in [`logs/v2`](logs/v2). Older logs, scored on the first 256 tokens of each MultiTHUMOS video, are in [`logs/paper_runs`](logs/paper_runs) and [`logs/ablations`](logs/ablations).
 
 **Model size and compute** for one 256-token window, counted with PyTorch's `FlopCounterMode` on the pure-PyTorch Mamba reference (`pam_mamba/mamba_ref.py`), which sees inside the selective scan. `thop` does not count the fused Mamba kernel and undercounts both.
 
