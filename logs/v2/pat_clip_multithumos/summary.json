@@ -1,0 +1,6 @@
+{
+ "pat": true,
+ "best_frame_map": 42.9536,
+ "selection": "best epoch on test (official PAT code)",
+ "epochs": 50
+}

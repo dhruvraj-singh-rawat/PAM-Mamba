@@ -6,7 +6,9 @@ the feature folder and the number of classes change.
 
 * Training: a random window of ``num_clips`` consecutive feature vectors is taken
   from videos longer than ``num_clips``; shorter videos are zero-padded.
-* Testing: the first ``num_clips`` feature vectors of each video are used, as in PAT.
+* Testing: by default the first ``num_clips`` feature vectors of each video are used (PAT's Charades
+  loader). With ``full_video=True`` the whole video is kept and scored in consecutive ``num_clips``
+  windows (PAT's MultiTHUMOS protocol); see ``full_video_collate``.
 * Videos without annotated actions, or without a feature file, are skipped.
 """
 
@@ -94,7 +96,7 @@ def make_dataset(split_file, split, root, num_classes=157):
 
 
 class Charades(data_utl.Dataset):
-    def __init__(self, split_file, split, root, batch_size, classes, num_clips, skip):
+    def __init__(self, split_file, split, root, batch_size, classes, num_clips, skip, full_video=False):
 
         self.data = make_dataset(split_file, split, root, classes)
         self.split = split
@@ -104,6 +106,8 @@ class Charades(data_utl.Dataset):
         self.in_mem = {}
         self.num_clips = num_clips
         self.skip = skip
+        # Testing on the whole video (scored in consecutive num_clips windows) instead of the first num_clips positions
+        self.full_video = full_video and split == "testing"
 
     def __getitem__(self, index):
         entry = self.data[index]
@@ -118,7 +122,7 @@ class Charades(data_utl.Dataset):
         # center_loc = np.transpose(center_loc, axes=[1, 0])
         num_clips = self.num_clips
 
-        if self.split in ["training", "testing"]:
+        if self.split in ["training", "testing"] and not self.full_video:
             if len(features) > num_clips and num_clips > 0:
                 if self.split == "testing":
                     random_index = 0
@@ -167,3 +171,21 @@ class collate_fn_unisize:
             new_batch.append([video_to_tensor(f), torch.from_numpy(m), torch.from_numpy(l), b[4], torch.from_numpy(h)])
 
         return default_collate(new_batch)
+
+
+def full_video_collate(num_clips):
+    """Batch of one whole video, padded to a multiple of ``num_clips`` and returned as
+    windows: features (W, C, num_clips, 1, 1), mask (W, num_clips), labels (W, num_clips, K)."""
+
+    def collate(batch):
+        (features, labels, hmap, _, meta), = batch
+        n = features.shape[0]
+        w = max(1, -(-n // num_clips))
+        f = np.zeros((w * num_clips,) + features.shape[1:], np.float32)
+        m = np.zeros((w * num_clips,), np.float32)
+        lab = np.zeros((w * num_clips, labels.shape[1]), np.float32)
+        f[:n], m[:n], lab[:n] = features, 1, labels[:n]
+        f = torch.from_numpy(f).view(w, num_clips, *features.shape[1:]).permute(0, 4, 1, 2, 3).contiguous()
+        return f, torch.from_numpy(m).view(w, num_clips), torch.from_numpy(lab).view(w, num_clips, -1), [meta], n
+
+    return collate

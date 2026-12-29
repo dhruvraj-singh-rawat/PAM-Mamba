@@ -19,14 +19,22 @@ Table 2; the paper model uses the defaults.
 from functools import partial
 
 import torch
+import torch.utils.checkpoint
 import torch.nn as nn
 import torch.nn.functional as F
 from timm.layers import DropPath, trunc_normal_
 
 try:
     from mamba_ssm.modules.mamba_simple import Mamba
-except ImportError:  # pragma: no cover - reported when the model is built
-    Mamba = None
+except ImportError as _err:  # no CUDA build: fall back to the pure-PyTorch reference (same parameters, slower)
+    import warnings
+
+    warnings.warn(
+        f"mamba_ssm not available ({_err}); using the slow pure-PyTorch Mamba reference. "
+        "On a CUDA machine this usually means a broken mamba-ssm/causal-conv1d install.",
+        stacklevel=2,
+    )
+    from .mamba_ref import Mamba
 
 COARSE_WEIGHT = 0.75  # weight of the coarse head in the loss and at inference
 FINE_WEIGHT = 0.25  # weight of the fine head
@@ -66,8 +74,6 @@ class MambaBlock(nn.Module):
 
 
 def create_block(d_model, d_state=16, norm_epsilon=1e-5, layer_idx=None, drop_path=0.0):
-    if Mamba is None:
-        raise ImportError("mamba-ssm is required: pip install mamba-ssm causal-conv1d")
     mixer_cls = partial(Mamba, d_state=d_state, layer_idx=layer_idx)
     norm_cls = partial(nn.LayerNorm, eps=norm_epsilon)
     return MambaBlock(d_model, mixer_cls, norm_cls=norm_cls, drop_path=drop_path)
@@ -175,6 +181,8 @@ class HubAndSpokeEncoder(nn.Module):
         self.num_branches = len(embed_dims)
         self.use_coarse_branches = use_coarse_branches
         self.use_residual_paths = use_residual_paths
+        # Recompute BiTemBa activations in the backward pass (same gradients, less memory, ~30% slower).
+        self.grad_checkpoint = False
         temba = partial(
             BiTemBa,
             mamba_depth=mamba_depth,
@@ -199,8 +207,13 @@ class HubAndSpokeEncoder(nn.Module):
                 self.coarse_temba_blocks.append(temba(embed_dims[i]))
                 self.coarse_norms.append(nn.LayerNorm(embed_dims[i]))
 
+    def _temba(self, block, x):
+        if self.grad_checkpoint and self.training and torch.is_grad_enabled():
+            return torch.utils.checkpoint.checkpoint(block, x, use_reentrant=False)
+        return block(x)
+
     def forward(self, x):
-        x_fine = self.norm_fine(self.temba_block_fine(self.merging_block_fine(x)))
+        x_fine = self.norm_fine(self._temba(self.temba_block_fine, self.merging_block_fine(x)))
         outs = [x_fine]
         if not self.use_coarse_branches:
             return outs
@@ -208,7 +221,7 @@ class HubAndSpokeEncoder(nn.Module):
             coarse_input = self.coarse_merging_blocks[i](x_fine)
             if self.use_residual_paths:
                 coarse_input = coarse_input + self.residual_merging_blocks[i](x)
-            outs.append(self.coarse_norms[i](self.coarse_temba_blocks[i](coarse_input)))
+            outs.append(self.coarse_norms[i](self._temba(self.coarse_temba_blocks[i], coarse_input)))
         return outs
 
 

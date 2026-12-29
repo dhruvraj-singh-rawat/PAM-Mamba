@@ -1,9 +1,12 @@
-# PAM-Mamba, multithumos i3d: settings of wandb run q1vezidr (frame-mAP 46.56 in the paper).
+# PAM-Mamba, multithumos i3d: settings of the paper runs (seed 42; the other seeds set training.seed=1..4).
 data:
   annotations: data/multithumos.json
   features: data/Temporal_Action_Detection/multithumos_features/multithumos_features_i3d
   num_classes: 65
   num_clips: 256
+  # Score every token of each test video, in consecutive 256-token windows (the paper's protocol).
+  # Set false to score only the first 256 tokens of each video.
+  test_full_video: true
 model:
   in_feat_dim: 1024
   inter_channels:

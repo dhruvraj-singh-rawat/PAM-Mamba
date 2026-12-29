@@ -1,0 +1,44 @@
+# PAM-Mamba, TSU (Toyota Smarthome Untrimmed) i3d: MultiTHUMOS i3d settings with T=2500 (as in MS-Temba) and the
+# TSU schedule chosen on held-out training data (see the paper appendix): lr 5e-5, 60 epochs, step 25, SWA from 30.
+data:
+  annotations: data/smarthome.json
+  features: data/Temporal_Action_Detection/tsu_features_i3d
+  num_classes: 51
+  num_clips: 2500
+  # Score each test video in full, in consecutive 2500-token windows.
+  test_full_video: true
+model:
+  in_feat_dim: 1024
+  inter_channels:
+  - 1024
+  - 768
+  - 512
+  final_embedding_dim: 1024
+  encoder_mamba_depth: 1
+  d_state: 18
+  drop_path_rate: 0.4
+training:
+  seed: 42
+  batch_size: 1
+  num_epochs: 60
+  patience: 200
+  learning_rate: 5.0e-05
+  weight_decay: 0.3
+  grad_clip: 1.0
+  scheduler:
+    step_size: 25
+    gamma: 0.1
+  mixup:
+    enable: true
+    uncertainty: true
+    alpha: 0.25
+    transition_epoch: 10
+    uncertainty_threshold: 0.25
+  swa:
+    enable: true
+    start_epoch: 30
+    lr: 1.0e-05
+loss:
+  gamma_pos: 1
+  gamma_neg: 5
+  clip: 0.1

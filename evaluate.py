@@ -4,8 +4,11 @@
     python evaluate.py --config configs/charades_i3d.yaml --checkpoint <ckpt> --action-conditional
     python evaluate.py --config configs/charades_i3d.yaml --checkpoint <ckpt> --save-preds preds.pkl
 
-Frame-mAP: each test video is cut to its first ``num_clips`` (256) feature
-vectors, probabilities are sigmoid(0.75 * coarse + 0.25 * fine) with padded
+Frame-mAP: with --full-video (or ``data.test_full_video: true`` in the config, the
+default for MultiTHUMOS and TSU) every test video is scored in full, as consecutive
+``num_clips``-token windows with the last one zero-padded (the protocol train.py logs);
+--stride < num_clips averages overlapping windows instead. Without it, each test video
+is cut to its first ``num_clips`` feature vectors. Probabilities are sigmoid(0.75 * coarse + 0.25 * fine) with padded
 positions set to zero, AP is computed per class over all scored positions, and
 the mean is taken over classes with nonzero AP (the PAT implementation).
 
@@ -54,6 +57,39 @@ def predict(model, loader, device):
     return probs_all, labels_all, video_ids
 
 
+@torch.no_grad()
+def predict_full_video(model, dataset, device, num_clips, stride):
+    """Whole-video prediction with windows of num_clips tokens every `stride` tokens.
+    stride == num_clips gives consecutive windows (PAT protocol); a smaller stride
+    averages the overlapping window predictions."""
+    model.eval()
+    probs_all, labels_all, video_ids = [], [], []
+    for i in range(len(dataset)):
+        features, labels, _, _, meta = dataset[i]
+        n = features.shape[0]
+        x = torch.from_numpy(features).to(device).permute(3, 0, 1, 2)  # (C, n, 1, 1)
+        if stride == num_clips:  # consecutive windows, last one zero-padded (same as train.py's full-video collate)
+            starts = list(range(0, n, num_clips))
+        else:  # overlapping windows; a final window ending at n covers the tail
+            starts = list(range(0, max(n - num_clips, 0) + 1, stride))
+            if starts[-1] + num_clips < n:
+                starts.append(n - num_clips)
+        acc = torch.zeros(n, labels.shape[1], device=device)
+        cnt = torch.zeros(n, 1, device=device)
+        for s in starts:
+            w = x[:, s : s + num_clips]
+            t = w.shape[1]
+            if t < num_clips:  # short video: zero-pad like the training collate
+                w = torch.cat([w, w.new_zeros(w.shape[0], num_clips - t, 1, 1)], dim=1)
+            p = torch.sigmoid(combine_logits(*model(w.unsqueeze(0))))[0, :t]
+            acc[s : s + t] += p
+            cnt[s : s + t] += 1
+        probs_all.append((acc / cnt).cpu().numpy())
+        labels_all.append((labels[:n], n))
+        video_ids.append(meta[0])
+    return probs_all, labels_all, video_ids
+
+
 def frame_map(probs_all, labels_all):
     apm = APMeter()
     for probs, (labels, _) in zip(probs_all, labels_all, strict=True):
@@ -80,15 +116,24 @@ def main():
     p.add_argument("--features")
     p.add_argument("--annotations")
     p.add_argument("--action-conditional", action="store_true")
+    p.add_argument("--full-video", action="store_true", help="score whole test videos in num_clips windows")
+    p.add_argument("--stride", type=int, help="window stride for --full-video (default num_clips: no overlap)")
     p.add_argument("--save-preds", metavar="PATH", help="write {video_id: probs (num_classes, T_valid)} to a pickle")
     args = p.parse_args()
+    if args.stride is not None and args.stride < 1:
+        p.error("--stride must be >= 1")
 
     with open(args.config) as f:
         cfg = yaml.safe_load(f)
     d = cfg["data"]
     features = args.features or d["features"]
     annotations = args.annotations or d["annotations"]
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    if torch.cuda.is_available():
+        device = torch.device("cuda")
+    elif torch.backends.mps.is_available():
+        device = torch.device("mps")
+    else:
+        device = torch.device("cpu")
 
     model = PAMMamba(num_classes=d["num_classes"], **cfg["model"])
     load_checkpoint(model, args.checkpoint).to(device)
@@ -101,7 +146,15 @@ def main():
         collate_fn=collate_fn_unisize(d["num_clips"]).charades_collate_fn_unisize,
     )
 
-    probs_all, labels_all, video_ids = predict(model, loader, device)
+    if args.stride is not None and args.stride > d["num_clips"]:
+        raise SystemExit(f"--stride must be <= num_clips ({d['num_clips']}); larger strides leave tokens unscored")
+    if args.full_video or d.get("test_full_video", False):
+        full_set = Charades(annotations, "testing", features, 1, d["num_classes"], d["num_clips"], 0, full_video=True)
+        probs_all, labels_all, video_ids = predict_full_video(
+            model, full_set, device, d["num_clips"], args.stride or d["num_clips"]
+        )
+    else:
+        probs_all, labels_all, video_ids = predict(model, loader, device)
     results = {"videos": len(probs_all), "frame_map": frame_map(probs_all, labels_all)}
     print(f"Test videos: {results['videos']}   frame-mAP: {results['frame_map']:.2f}")
     if args.action_conditional:

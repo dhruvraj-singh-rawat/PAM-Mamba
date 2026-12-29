@@ -1,4 +1,4 @@
-# PAM-Mamba, charades clip: settings of wandb run 9wgg54fx (frame-mAP 34.59 in the paper).
+# PAM-Mamba, charades clip: settings of the paper runs (seed 42; the other seeds set training.seed=1..4).
 data:
   annotations: data/charades.json
   features: data/Temporal_Action_Detection/charades_features_clip

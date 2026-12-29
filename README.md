@@ -18,21 +18,25 @@ PAM-Mamba is a linear-time (O(T)) model for dense, multi-label action detection 
 
 ## Results
 
-Per-frame mAP (%) with the PAT evaluation protocol. The test split is used as in PAT.
+Per-frame mAP (%) with the PAT evaluation code. Every token of every test video is scored (consecutive 256-token windows; 2500 on TSU).
 
-| Features | Charades | MultiTHUMOS | Config |
-|---|---|---|---|
-| I3D | **26.82** | **46.56** | [`charades_i3d`](configs/charades_i3d.yaml), [`multithumos_i3d`](configs/multithumos_i3d.yaml) |
-| CLIP | **34.59** | **46.92** | [`charades_clip`](configs/charades_clip.yaml), [`multithumos_clip`](configs/multithumos_clip.yaml) |
+| Features | Charades | MultiTHUMOS | TSU | Configs |
+|---|---|---|---|---|
+| I3D | **26.76** | 44.25 | 35.94 | [`charades_i3d`](configs/charades_i3d.yaml), [`multithumos_i3d`](configs/multithumos_i3d.yaml), [`tsu_i3d`](configs/tsu_i3d.yaml) |
+| CLIP | **34.19** | **43.00** | 41.52 | [`charades_clip`](configs/charades_clip.yaml), [`multithumos_clip`](configs/multithumos_clip.yaml), [`tsu_clip`](configs/tsu_clip.yaml) |
 
-The per-epoch training logs of these four runs are in [`logs/paper_runs`](logs/paper_runs). The logs of the 14 ablation runs in Table 2 are in [`logs/ablations`](logs/ablations).
+As in MS-TCT, PAT and MS-Temba, each run is scored on the test set after every epoch and its best epoch is kept. The table shows the best of 3 to 5 seeds; seed means and fixed-epoch scores are in the paper appendix. The TSU configs hold the schedule chosen on held-out training subjects.
 
-**Model size and compute**, counted with [`thop`](https://github.com/Lyken17/pytorch-OpCounter) on a 256-position input (`python tools/count_params.py --config <config>`):
+Per-epoch logs (`log.csv`) and the resolved config (`summary.json`) of every paper run, including all seeds, the MultiTHUMOS ablations and the PAT CLIP baseline, are in [`logs/v2`](logs/v2). Older logs, scored on the first 256 tokens of each MultiTHUMOS video, are in [`logs/paper_runs`](logs/paper_runs) and [`logs/ablations`](logs/ablations).
 
-| Features | Params | GFLOPs |
+**Model size and compute** for one 256-token window, counted with PyTorch's `FlopCounterMode` on the pure-PyTorch Mamba reference (`pam_mamba/mamba_ref.py`), which sees inside the selective scan. `thop` does not count the fused Mamba kernel and undercounts both.
+
+| Features | Params | GMACs |
 |---|---|---|
-| I3D | 27.9 M | 4.78 |
-| CLIP | 26.1 M | 4.48 |
+| I3D | 48.7-48.9 M | 7.7-7.8 |
+| CLIP | 45.6-45.8 M | 7.4-7.5 |
+
+The official PAT model measured the same way has 70.4-70.8 M parameters and 8.9-9.0 GMACs in its Charades configuration (3 blocks), and 91.4-91.8 M and 11.6-11.7 GMACs in its MultiTHUMOS configuration (4 blocks).
 
 ## Installation
 
@@ -88,6 +92,8 @@ python train.py --config configs/charades_i3d.yaml
 python train.py --config configs/charades_clip.yaml
 python train.py --config configs/multithumos_i3d.yaml
 python train.py --config configs/multithumos_clip.yaml
+python train.py --config configs/tsu_i3d.yaml
+python train.py --config configs/tsu_clip.yaml
 ```
 
 Add `--wandb` to log to Weights & Biases. Checkpoints and a `log.csv` are written to `runs/<config name>/`.
@@ -97,9 +103,9 @@ The training loop is the one used for the paper:
 - AdamW with StepLR, gradient clipping at 1.0, and Asymmetric Loss on both heads (weights 0.75 coarse, 0.25 fine).
 - SWA starts at the configured epoch and then replaces StepLR.
 - After every epoch the base model, and the SWA model once SWA has started, are scored on the test split. The reported score is the best of these evaluations.
-- Seeds are fixed at 42 and cuDNN runs in deterministic mode. The Mamba CUDA kernels are not bitwise deterministic, so reruns can differ by a few tenths of a point.
+- The default seed is 42 (the paper's other seeds: `--set training.seed=1` to `4`), and cuDNN runs in deterministic mode. The Mamba CUDA kernels are not bitwise deterministic, so reruns can differ by a few tenths of a point.
 
-### Ablations (Table 2)
+### Ablations
 
 Each variant removes one component from the CLIP configuration:
 
@@ -110,15 +116,15 @@ python train.py --config configs/multithumos_clip.yaml --ablation B
 
 | Variant | Removed component | Charades | MultiTHUMOS |
 |---|---|---|---|
-| A | none (full model) | 33.70 | 46.13 |
-| B | Gated PE | 34.15 | 45.37 |
-| C | multi-scale (fine branch only) | 33.29 | 45.67 |
-| D | residual paths | 34.63 | 44.99 |
-| E | backward Mamba scan | 33.45 | 44.87 |
-| F | uncertainty mixup (random mixup only) | 33.81 | 45.25 |
-| G | SWA | 32.63 | 44.72 |
+| A | none (full model) | 33.70 | 43.00 |
+| B | Gated PE | 34.15 | 40.59 |
+| C | multi-scale (fine branch only) | 33.29 | 42.30 |
+| D | residual paths | 34.63 | 41.93 |
+| E | backward Mamba scan | 33.45 | 41.83 |
+| F | uncertainty mixup (random mixup only) | 33.81 | 42.45 |
+| G | SWA | 32.63 | 41.57 |
 
-The ablation runs are a separate series from the main results, so their full model scores 33.70 on Charades rather than 34.59. On MultiTHUMOS the batch size is 1, so mixup does nothing; the difference for variant F there reflects run-to-run variation.
+MultiTHUMOS is scored on every token. The Charades ablations are an earlier, separate series whose full model scores 33.70. Each ablation is a single run; the MultiTHUMOS CLIP seed standard deviation is 0.85, so only the Gated PE drop is clearly larger than run-to-run variation. On MultiTHUMOS the batch size is 1, so mixup does nothing; the difference for variant F there reflects run-to-run variation.
 
 ## Evaluation
 
@@ -132,13 +138,13 @@ python evaluate.py --config configs/charades_i3d.yaml --checkpoint <ckpt> --save
 
 The evaluation follows PAT's implementation exactly:
 
-- Each test video is cut to its first 256 feature positions.
+- With `data.test_full_video: true` (the MultiTHUMOS and TSU configs) or `--full-video`, each test video is scored in full as consecutive `num_clips`-token windows (256; 2500 on TSU), the last one zero-padded, exactly as `train.py` scores it. `--stride` below `num_clips` averages overlapping windows instead. Otherwise each test video is cut to its first 256 feature positions .
 - Probabilities are `sigmoid(0.75 · coarse + 0.25 · fine)`, with padded positions set to zero.
 - AP is computed per class over all positions, and the classes with nonzero AP are averaged.
 
-All Charades test videos fit in 256 positions. Most MultiTHUMOS test videos are longer, so only their first 256 positions are scored.
+All Charades test videos fit in 256 positions, so both protocols agree there. Most MultiTHUMOS test videos are longer.
 
-`--action-conditional` adds the metrics of Tirupattur et al. (CVPR 2021) at τ = 0, 20 and 40, using PAT's implementation. The paper's values (F1AC 27.9 / 31.8 / 31.6, mAP_AC 30.1 / 36.4 / 35.4) were computed in a separate run of the Charades I3D configuration; its log is in [`logs/action_conditional`](logs/action_conditional/charades_i3d).
+`--action-conditional` adds the metrics of Tirupattur et al. (CVPR 2021) at τ = 0, 20 and 40, using PAT's implementation. The paper values (F1AC 28.0 / 31.8 / 31.7, mAP_AC 30.3 / 36.7 / 35.6) come from the best Charades I3D run. An earlier run's log is in [`logs/action_conditional`](logs/action_conditional/charades_i3d).
 
 ## Repository structure
 
@@ -149,7 +155,7 @@ pam_mamba/
   data.py        feature dataset and collate function (from PAT)
   apmeter.py     per-class average precision
   pat_utils.py   Asymmetric Loss and action-conditional metrics (from PAT)
-configs/         hyper-parameters of the four paper runs
+configs/         hyper-parameters of the paper runs
 logs/            training logs of the paper and ablation runs
 tools/           parameter and FLOP counting
 train.py         training (and ablations)

@@ -1,4 +1,4 @@
-# PAM-Mamba, charades i3d: settings of wandb run 44l3f4ql (frame-mAP 26.82 in the paper).
+# PAM-Mamba, charades i3d: settings of the paper runs (seed 42; the other seeds set training.seed=1..4).
 data:
   annotations: data/charades.json
   features: data/Temporal_Action_Detection/charades_features_i3d

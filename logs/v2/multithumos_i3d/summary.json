@@ -1,0 +1,5 @@
+{
+  "config": "configs/multithumos_i3d.yaml",
+  "ablation": null,
+  "best_frame_map": 44.25223922729492
+}
